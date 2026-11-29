@@ -120,6 +120,37 @@ def regression_table(df: pd.DataFrame, rounds: int) -> pd.DataFrame:
     return pd.DataFrame(recs)
 
 
+# ---------- hidden thinking (D-032, D-033) ----------
+
+def thinking_split(rows: list[dict], g: pd.DataFrame, round_: int) -> pd.DataFrame:
+    """Gains at round_, split by whether the trial's shared round-0 drawing used hidden thinking.
+
+    later_calls_thought is the share of that curve's calls in rounds 1..round_ that thought, so a
+    "no thinking" group whose revisions did think is visible. Trials whose log has no thinking_tokens
+    are left out. The split is observed, not assigned: it goes mostly by country.
+    """
+    draws = [r for r in rows if r["call_type"] != "judge"]
+    first = {(r["country"], r["sample"]): r.get("thinking_tokens") for r in draws
+             if r["condition"] == "C0" and r["round"] == 0}
+    tokens = g.apply(lambda t: first.get((t["country"], t["sample"])), axis=1)
+    recs = []
+    for label, mask in [("thought", tokens > 0), ("no thinking", tokens == 0)]:
+        sub = g[mask]
+        trials = set(zip(sub["country"], sub["sample"]))
+        for c in [c for c in CURVES if c in sub]:
+            m, lo, hi, n = bootstrap(sub, c)
+            if n == 0:
+                continue
+            later = [r["thinking_tokens"] > 0 for r in draws
+                     if r["condition"] == c.split("_")[0] and 1 <= r["round"] <= round_
+                     and (r["country"], r["sample"]) in trials and r.get("thinking_tokens") is not None]
+            recs.append({"round0": label, "condition": c, "mean": m, "lo": lo, "hi": hi, "countries": n,
+                         "trials": int(sub[c].count()),
+                         "later_calls_thought": float(np.mean(later)) if later else np.nan})
+    return pd.DataFrame(recs, columns=["round0", "condition", "mean", "lo", "hi", "countries", "trials",
+                                       "later_calls_thought"])
+
+
 # ---------- RQ3: familiarity x complexity ----------
 
 def cell_table(df: pd.DataFrame, g: pd.DataFrame) -> pd.DataFrame:
@@ -322,6 +353,7 @@ def analyse(rows: list[dict], rounds: int, specs: dict, out: Path) -> dict:
     contrasts = contrast_table(g)
     regress = regression_table(df, rounds)
     cells = cell_table(df, g)
+    thinking = thinking_split(rows, g, rounds)
     jp = judge_pairs(rows)
     js = judge_summary(jp)
 
@@ -330,6 +362,7 @@ def analyse(rows: list[dict], rounds: int, specs: dict, out: Path) -> dict:
     contrasts.to_csv(out / "contrasts.csv", index=False)
     regress.to_csv(out / "regressions.csv", index=False)
     cells.to_csv(out / "cells.csv", index=False)
+    thinking.to_csv(out / "thinking_split.csv", index=False)
     jp.to_csv(out / "judge_pairs.csv", index=False)
     (out / "judge_summary.json").write_text(json.dumps(js, indent=2, default=str), encoding="utf-8")
 
@@ -345,7 +378,7 @@ def analyse(rows: list[dict], rounds: int, specs: dict, out: Path) -> dict:
     fig_cells(cells, out / "fig_cells.png")
     if len(jp):
         fig_judge(jp, js, out / "fig_judge.png")
-    return {"contrasts": contrasts, "regressions": regress, "cells": cells, "judge": js}
+    return {"contrasts": contrasts, "regressions": regress, "cells": cells, "thinking": thinking, "judge": js}
 
 
 def main(argv=None):
@@ -367,6 +400,8 @@ def main(argv=None):
     fmt = {"float_format": "{:+.3f}".format, "index": False}
     print("\nGains at the last round and contrasts (95% CI over countries)\n" + res["contrasts"].to_string(**fmt))
     print("\nShare of revisions that lowered IoU\n" + res["regressions"].to_string(index=False, float_format="{:.2f}".format))
+    if not res["thinking"].empty:
+        print("\nGains split by hidden thinking in the round-0 drawing (D-033)\n" + res["thinking"].to_string(**fmt))
     j = res["judge"]
     print(f"\nJudge: {j['judged']} ratings, Spearman pooled {j.get('spearman_pooled', float('nan')):.2f}, "
           f"within country {j.get('spearman_within_country_mean') or float('nan'):.2f}; "

@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from analysis import (analyse, bootstrap, contrast_table, gains, judge_pairs, judge_summary, records,
-                      regression_table, spearman)
+                      regression_table, spearman, thinking_split)
 
 SPECS = {"Poland": {"familiarity": "popular", "shape": "simple", "disc_iou": 0.5},
          "Chad": {"familiarity": "niche", "shape": "simple", "disc_iou": 0.6}}
@@ -83,10 +83,25 @@ def test_spearman_ties_and_monotone():
     assert spearman(pd.Series([1, 2, 3]), pd.Series([0.9, 0.5, 0.1])) == pytest.approx(-1.0)
 
 
+def test_thinking_split_groups_trials_by_round0():
+    # Poland's first drawing thought, Chad's did not; one of Chad's two revisions thought.
+    tokens = {("Poland", "C0", 0): 100, ("Chad", "C1", 1): 50}
+    rows = [{**r, "thinking_tokens": tokens.get((r["country"], r["condition"], r["round"]), 0)} for r in ROWS]
+    t = thinking_split(rows, gains(records(rows, 2, SPECS), 2), 2).set_index(["round0", "condition"])
+    assert t.loc[("thought", "C1"), "mean"] == pytest.approx(0.2)        # Poland 0.5 -> 0.7
+    assert t.loc[("no thinking", "C1"), "mean"] == pytest.approx(0.0)    # Chad 0.8 -> 0.8
+    assert t.loc[("no thinking", "C1"), "later_calls_thought"] == pytest.approx(0.5)
+    assert t.loc[("thought", "C1"), "trials"] == 1
+
+
+def test_thinking_split_skips_logs_without_thinking_tokens():
+    assert thinking_split(ROWS, gains(records(ROWS, 2, SPECS), 2), 2).empty
+
+
 def test_analyse_writes_every_output(tmp_path):
     rows = ROWS + [j("C0", 0, 5), j("C1", 1, 6, "better"), j("C0", 0, 8, country="Chad"),
                    j("C1", 1, 4, "worse", "Chad")]
     analyse(rows, 2, SPECS, tmp_path)
     for name in ["fig_gain_rounds.png", "fig_rounds.png", "fig_gains.png", "fig_cells.png", "fig_judge.png",
-                 "contrasts.csv", "cells.csv", "regressions.csv", "judge_summary.json", "rounds_gain.csv"]:
+                 "contrasts.csv", "cells.csv", "regressions.csv", "judge_summary.json", "rounds_gain.csv", "thinking_split.csv"]:
         assert (tmp_path / name).exists(), name
