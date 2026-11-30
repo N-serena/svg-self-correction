@@ -89,7 +89,11 @@ def ask_country():
     setup_autocomplete()
     print("Type a country and press TAB to autocomplete. Enter on a blank line to quit.")
     while True:
-        text = input("Country> ").strip()
+        try:
+            text = input("Country> ").strip()
+        except EOFError:  # Ctrl-D
+            print()
+            return None
         if not text:
             return None
         if text.lower() in LOOKUP:
@@ -109,29 +113,79 @@ def load_env():
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def draw(client, country, model):
+class Fatal(Exception):
+    """A problem that would fail every request, so there is no point continuing."""
+
+
+def explain(error, model, key_source):
+    """Turn an API error into (plain-language message, is_fatal)."""
+    import anthropic
+
+    detail = str(getattr(error, "message", error))
+    if isinstance(error, anthropic.AuthenticationError):
+        return (f"The API key was rejected (401). It was read from {key_source}.\n"
+                "Check that it is complete and still active at console.anthropic.com, then update it."), True
+    if "credit balance" in detail.lower() or "billing" in detail.lower():
+        return "The API account has a billing problem. Check credits at console.anthropic.com.", True
+    if isinstance(error, anthropic.PermissionDeniedError):
+        return f"This API key is not allowed to use '{model}' (403).", True
+    if isinstance(error, anthropic.NotFoundError):
+        return (f"Model '{model}' was not found (404). Check the --model spelling, "
+                "for example claude-haiku-5-5 or claude-sonnet-5-5."), True
+    if isinstance(error, anthropic.RateLimitError):
+        return "Rate limit reached (429). Wait a minute, then try again.", False
+    if isinstance(error, anthropic.APITimeoutError):
+        return "The request timed out. Try again.", False
+    if isinstance(error, anthropic.APIConnectionError):
+        return "Could not reach the API. Check your internet connection and try again.", False
+    status = getattr(error, "status_code", None)
+    if status and status >= 500:
+        return f"The API is having trouble ({status}). Try again shortly.", False
+    return f"The API request failed: {detail}", False
+
+
+def draw(client, country, model, key_source):
+    """Draw one country. Returns True if an SVG was saved."""
+    import anthropic
+
     prompt = (
         f"Draw the outline of {country} as a single SVG. Use only what you know, no lookups. "
         'Use viewBox="0 0 100 100", one <path> with a fill and a dark stroke, and nothing else. '
         "Reply with only the SVG code."
     )
-    resp = client.messages.create(
-        model=model, max_tokens=8000, messages=[{"role": "user", "content": prompt}]
-    )
+    try:
+        resp = client.messages.create(
+            model=model, max_tokens=8000, messages=[{"role": "user", "content": prompt}]
+        )
+    except anthropic.APIError as e:
+        message, fatal = explain(e, model, key_source)
+        if fatal:
+            raise Fatal(message) from None
+        print(message)
+        return False
     text = "".join(b.text for b in resp.content if b.type == "text")
     match = re.search(r"<svg.*?</svg>", text, re.S)
     if not match:
-        print(f"No SVG found in reply:\n{text}")
-        return
+        if resp.stop_reason == "max_tokens":
+            print("The reply was cut off before the SVG was complete (token limit). Try again.")
+        elif resp.stop_reason == "refusal":
+            print("The model declined to draw this one.")
+        else:
+            print(f"No SVG found in the reply. It began:\n{text[:300] or '(empty)'}")
+        return False
     # Name = country __ model __ condition __ timestamp, e.g.
     # south_africa__claude-haiku-5-5__oneshot__20261109-1142.svg
     slug = re.sub(r"[^a-z0-9]+", "_", country.lower()).strip("_")
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out = ROOT / "runs" / f"{slug}__{model}__{CONDITION}__{stamp}.svg"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(match.group(0))
+    try:
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(match.group(0))
+    except OSError as e:
+        raise Fatal(f"Could not save {out}: {e.strerror}") from None
     print(f"Saved {out}  ({resp.usage.input_tokens} in / {resp.usage.output_tokens} out tokens)")
     print(f"View it:  open '{out}'")
+    return True
 
 
 def main():
@@ -158,19 +212,34 @@ def main():
     else:
         countries = None  # interactive loop below
 
+    # A key already set in the terminal wins over .env, so remember which one is used.
+    from_terminal = bool(os.environ.get("ANTHROPIC_API_KEY"))
     load_env()
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("No ANTHROPIC_API_KEY. Copy .env.example to .env and paste your key.")
-    import anthropic
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key or key == "paste-your-key-here":
+        sys.exit("No API key. Copy .env.example to .env and paste your ANTHROPIC_API_KEY into it.")
+    key_source = ("your terminal's ANTHROPIC_API_KEY variable, which overrides .env"
+                  if from_terminal else str(ROOT / ".env"))
+    try:
+        import anthropic
+    except ImportError:
+        sys.exit("The 'anthropic' package is missing. Install it with:  python3 -m pip install anthropic")
 
     client = anthropic.Anthropic()
 
-    if countries:
-        draw(client, countries[0], args.model)
-    else:
-        while (c := ask_country()) is not None:
-            draw(client, c, args.model)
+    try:
+        if countries:
+            if not draw(client, countries[0], args.model, key_source):
+                sys.exit(1)
+        else:
+            while (c := ask_country()) is not None:
+                draw(client, c, args.model, key_source)
+    except Fatal as e:
+        sys.exit(str(e))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("\nCancelled.")
