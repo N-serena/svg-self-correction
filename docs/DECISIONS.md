@@ -20,6 +20,12 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
   - The model sees the real outline rendered by `render.drawing_png`, the same renderer that draws its own drawings in C1/C5, and is told the country's name and scope. It is asked to reproduce the shape with the same SVG requirements as `draw_v1`. Scoring is unchanged (D-010).
   - The name is included on purpose: C7 is the best case, picture plus memory.
   - New prompt `copy_v1`. The frozen `prompts-v1` prompts are untouched (D-028).
+- **Pilot (Dec 6):** Italy and Burundi × 3 samples, written into the run folder, so the full run reuses them.
+  - All 6 copies were valid, and none used hidden thinking. That matches D-033: calls that see an image don't think.
+  - Each call took about 550 input and 550 output tokens, so all 72 cost about $0.47.
+  - **Burundi:** copies scored 0.95–0.98, against 0.68–0.70 from memory.
+  - **Italy:** copies scored 0.26, 0.74 and 0.74, against 0.84–0.89 from memory. The Italy memory drawings thought (4,069–6,144 thinking tokens); the copies didn't. The 0.26 copy traced the coastline as a thin band instead of a filled shape.
+  - So C7 is not a clean upper limit for countries whose memory drawing thought. The analysis must report the thinking status next to each comparison. The prompt stays as it is.
 - **Separate run folder:** `ext_copy_claude-sonnet-5-5`. The presented main run log is not appended to (D-016). Analysis compares C7 with the main run's C0 for the same countries.
 - **Not doing (for now):** C6, revising with the real outline shown, and running C7 on Haiku or the new provider's model.
 

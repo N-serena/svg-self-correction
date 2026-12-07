@@ -14,6 +14,11 @@ runs/pilot_sonnet/*
 !runs/pilot_claude-haiku-5-5/config.json
 !runs/pilot_sonnet/calls.jsonl
 !runs/pilot_sonnet/config.json
+# Extension runs share their call log and config the same way (D-036, D-037).
+!runs/ext_*/
+runs/ext_*/*
+!runs/ext_*/calls.jsonl
+!runs/ext_*/config.json
 __pycache__/
 .venv/
 .DS_Store
