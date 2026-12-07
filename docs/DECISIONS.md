@@ -12,6 +12,50 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
 
 ---
 
+## D-037 Extension: C7, copy the real outline from a picture (Sonnet only) — settled (extends D-002, D-016)
+- **Why:** the professor asked what happens when the model is given the ground truth. C7 gives the upper limit of the drawing skill: if the model can copy the outline well, the failures in C0–C5 come from what it remembers and from fixing, not from writing SVG.
+- **Setup:**
+  - One call per trial, 24 countries × 3 samples on `claude-sonnet-5-5` with the main run's settings: thinking off, effort high. That makes 72 calls, roughly $1 at the main run's cost per call (an estimate).
+  - The model sees the real outline rendered by `render.drawing_png`, the same renderer that draws its own drawings in C1/C5, and is told the country's name and scope. It is asked to reproduce the shape with the same SVG requirements as `draw_v1`. Scoring is unchanged (D-010).
+  - The name is included on purpose: C7 is the best case, picture plus memory.
+  - New prompt `copy_v1`. The frozen `prompts-v1` prompts are untouched (D-028).
+- **Separate run folder:** `ext_copy_claude-sonnet-5-5`. The presented main run log is not appended to (D-016). Analysis compares C7 with the main run's C0 for the same countries.
+- **Not doing (for now):** C6, revising with the real outline shown, and running C7 on Haiku or the new provider's model.
+
+## D-036 Extension: a second provider, Google Gemini on the free tier — settled (extends D-015)
+- **Why:** both presented models come from one company, the top limitation we named in the talk. Gemini is chosen because its API has a free tier.
+- **Setup:**
+  - A Gemini wrapper with the same interface as `LLM.call()` (D-015 contract): `Reply` with text, stop reason, tokens, and `thinking_tokens` from Gemini's reasoning-token count.
+  - Conditions, prompts (`prompts-v1`), runner and analysis stay as they are. The run lands in `main_<gemini model>` and is reported as an extension.
+  - The model is picked at implementation time, from the models the free tier offers that take image input. Its thinking is set to the lowest level it allows and logged per call, as for Sonnet (D-032).
+- **Risks to check in the pilot:**
+  - free-tier rate limits (a full run is about 1,870 calls and may take several days; the runner is resumable);
+  - whether thinking can be turned off;
+  - Google's terms for free-tier data, which allow use for product improvement. Our prompts hold only country names and drawings.
+- **Cost:** logged as $0 on the free tier. Tokens are logged as usual.
+
+## D-035 The thinking split is a standard analysis output — settled (refines D-029, D-033)
+- **What (Matthew, Nov 29):** `analysis.py` writes `thinking_split.csv` per run. It holds the round-3 gains split by whether the trial's shared round-0 drawing thought, with the same country bootstrap as D-029, plus `later_calls_thought`: the share of that condition's calls in rounds 1–3 that thought. Logs without `thinking_tokens` (the two pilots) give an empty table. Haiku has only the "no thinking" group.
+- **Sonnet, gain at round 3 (95% CI over countries):**
+
+  | | First drawing thought (28 trials, 10 countries) | First drawing didn't think (44 trials, 16 countries) |
+  |---|---|---|
+  | Image + code | −0.188 [−0.260, −0.119] | −0.023 [−0.048, +0.003] |
+  | Code only | −0.243 [−0.349, −0.138] | +0.041 [−0.004, +0.088] |
+  | With IoU score | −0.031 [−0.053, −0.012] | +0.003 [−0.029, +0.035] |
+  | Resample, judge pick | +0.006 [−0.002, +0.015] | +0.096 [+0.040, +0.162] |
+  | Resample, best by IoU | +0.019 [+0.007, +0.032] | +0.124 [+0.069, +0.190] |
+  | Later calls that thought | resamples 99%, code-only 32%, image 0% | resamples 16%, code-only 7%, image 0% |
+
+- **Reading:**
+  - **The overall Sonnet headline is an average of two different stories.** The revision losses come almost entirely from trials whose first drawing thought. The resampling gain comes almost entirely from trials whose first drawing didn't.
+  - **When the first drawing thought, resampling has little room left:** the redraws thought too and land about where the first drawing did.
+  - **When it didn't, resampling gains +0.096,** and 16% of those redraws thought. Thinking may cause part of that gain. The table doesn't settle it: a per-call comparison within those trials would.
+  - **Code-only revisions after a thinking first drawing lost the most (−0.243),** even though a third of them thought.
+- **Reporting:** present revise against redraw together with this split, or with a pointer to it. Countries in the two groups differ, so the split is observational.
+
+Why: D-033 described the split in trial means. This makes it a regenerated output with intervals, so the slides and the paper can cite it directly.
+
 ## D-034 Main Haiku run, and the two-model comparison — settled (refines D-031, D-033)
 - **Run (Nov 24, 17:15–18:14):** `runs/main_claude-haiku-5-5/`. 1,871 calls for $0.45, all `end_turn`. Every critique and judge rating parsed. One invalid round-0 drawing (Republic of the Congo, sample 0), so its judge call was skipped. **Thinking tokens are 0 on every call**, so Haiku is a clean thinking-off baseline.
 - **Gain at round 3 over round 0 (95% CI over countries):**
