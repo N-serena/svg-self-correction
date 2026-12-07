@@ -1,12 +1,12 @@
 """Experiment conditions (D-002): round 0 (C0), revision rounds for C1, C2 and C5, independent resamples
-for C3, and the judge that rates every drawing (D-008)."""
+for C3, and the judge that rates every drawing (D-008). Extension C7 copies the true outline (D-037)."""
 import re
 import time
 from pathlib import Path
 
 from geometry import extract_svg, svg_to_geometry
 from metrics import score
-from prompts import (draw_prompt, judge_message, parse_critique, parse_judge, prompt_text,
+from prompts import (copy_message, draw_prompt, judge_message, parse_critique, parse_judge, prompt_text,
                      revise_message)
 from render import drawing_png
 
@@ -69,6 +69,20 @@ def drawing_image(row: dict, run_dir: Path, render_cfg: dict) -> Path | None:
         return None
     path = run_dir / "png" / f"{file_stem(row)}.png"
     return path if path.exists() else drawing_png(geom, path, render_cfg)
+
+
+def reference_image(country: dict, ref, run_dir: Path, render_cfg: dict) -> Path:
+    """PNG of the true outline, drawn by the renderer of the model's own drawings; rendered once per country."""
+    path = run_dir / "png" / f"{slug(country['name'])}__reference.png"
+    return path if path.exists() else drawing_png(ref, path, render_cfg)
+
+
+def copy_outline(llm, budget, country: dict, sample: int, ref, run: str, run_dir: Path, render_cfg: dict) -> dict:
+    """C7 (D-037): reproduce the true outline from its image; one call per trial, logged as round 0."""
+    pid, parts = copy_message(country, reference_image(country, ref, run_dir, render_cfg))
+    reply = llm.call(parts, budget=budget)
+    row = base_row(run, llm, "C7", country["name"], sample, 0, "copy")
+    return scored_row(row, reply, pid, prompt_text(parts), ref, run_dir / "svg")
 
 
 def check_history(history: list[dict], condition: str, country: str, sample: int):

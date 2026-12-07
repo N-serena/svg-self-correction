@@ -7,8 +7,8 @@ import pytest
 from shapely.geometry import box
 
 from llm import LLM, Budget, to_content
-from prompts import (NO_DRAWING, judge_message, parse_critique, parse_judge, prompt_text,
-                     revise_message)
+from prompts import (NO_DRAWING, REQUIREMENTS, copy_message, judge_message, parse_critique, parse_judge,
+                     prompt_text, revise_message)
 from render import drawing_png
 
 POLAND = {"name": "Poland", "scope": "the whole country"}
@@ -129,3 +129,10 @@ def test_llm_sends_the_image(png):
     _, parts = revise_message("C1", POLAND, SVG, png, [])
     LLM({"name": "claude-haiku-5-5"}, client=Client()).call(parts, budget=Budget(1.0))
     assert [b["type"] for b in sent[0]["messages"][0]["content"]] == ["image", "text"]
+
+
+def test_copy_message_shows_the_reference_first(png):
+    pid, parts = copy_message(POLAND, png)
+    assert pid.startswith("copy_v1:") and parts[0] == png and len(parts) == 2
+    assert "true outline of Poland (the whole country)" in parts[1] and REQUIREMENTS in parts[1]
+    assert copy_message({"name": "Japan", "scope": "the four main islands"}, png)[0] == pid  # one id per template

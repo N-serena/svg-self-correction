@@ -6,11 +6,13 @@ Usage:
   python src/run.py --run pilot_sonnet --model claude-sonnet-5-5 --countries Poland Japan --samples 1
   python src/run.py --conditions C0 --samples 2   # round 0 (and its judge call) only
   python src/run.py --model claude-opus-5-5 --thinking --countries Italy --samples 1
+  python src/run.py --run ext_copy_claude-sonnet-5-5 --conditions C7   # extension: copy the true outline
 The run name defaults to <run_name>_<model> (main_<model>), so each model gets its own log; pilots pass --run.
 
 Each trial (country x sample) runs in this order: the shared round-0 drawing and its judge call, then
 for every revision condition (C1, C2, C5) rounds 1..R of revise + judge, then C3 rounds 1..R of
-draw + judge. An invalid drawing gets no judge call (D-026).
+draw + judge, then C7's single copy call (no judge). An invalid drawing gets no judge call (D-026).
+C7 alone skips round 0: it builds on nothing (D-037).
 Writes runs/<run>/calls.jsonl, config.json, svg/, png/ and round0_gallery.png, then prints the
 per-round tables (src/results.py).
 """
@@ -20,19 +22,25 @@ from pathlib import Path
 
 import yaml
 
-from conditions import REVISED, draw, judge, revise
+from conditions import REVISED, copy_outline, draw, judge, revise
 from draw_test import load_env
 from groundtruth import ROOT, load_countries, load_reference
 from llm import LLM, PRICES, Budget, BudgetExceeded, RunLog, cost_usd, thinking_off
 
-CONDITIONS = ("C0", "C1", "C2", "C3", "C5")
+CONDITIONS = ("C0", "C1", "C2", "C3", "C5", "C7")
+STANDALONE = ("C7",)   # conditions that do not start from the shared round-0 drawing
 
 # Rough (input, output) tokens per call until a log has real numbers; the pilot replaces these.
-GUESS_TOKENS = {"draw": (250, 3000), "revise": (4000, 3200), "judge": (900, 80)}
+GUESS_TOKENS = {"draw": (250, 3000), "revise": (4000, 3200), "judge": (900, 80), "copy": (700, 3000)}
 
 
 def key(row: dict) -> tuple:
     return row["condition"], row["country"], row["sample"], row["round"], row["call_type"]
+
+
+def uses_round0(conditions: list[str]) -> bool:
+    """True unless every chosen condition is standalone; an empty list means round 0 only."""
+    return not conditions or any(c not in STANDALONE for c in conditions)
 
 
 def plan(countries: list[dict], samples: int, conditions: list[str], rounds: int, judged: bool) -> list[tuple]:
@@ -44,21 +52,25 @@ def plan(countries: list[dict], samples: int, conditions: list[str], rounds: int
                 keys.append((cond, c["name"], s, r, call_type))
                 if judged:
                     keys.append((cond, c["name"], s, r, "judge"))
-            add("C0", 0, "draw")
-            for cond in conditions:
-                if cond in REVISED:
+            if uses_round0(conditions):
+                add("C0", 0, "draw")
+                for cond in conditions:
+                    if cond in REVISED:
+                        for r in range(1, rounds + 1):
+                            add(cond, r, "revise")
+                if "C3" in conditions:
                     for r in range(1, rounds + 1):
-                        add(cond, r, "revise")
-            if "C3" in conditions:
-                for r in range(1, rounds + 1):
-                    add("C3", r, "draw")
+                        add("C3", r, "draw")
+            if "C7" in conditions:
+                keys.append(("C7", c["name"], s, 0, "copy"))
     return keys
 
 
 def estimate_usd(model: str, todo: list[tuple], logged: list[dict]) -> tuple[float, str]:
     """Cost of the calls still to make, from mean tokens per call type in the log, else GUESS_TOKENS."""
     means, source = {}, "log"
-    for call_type, guess in GUESS_TOKENS.items():
+    for call_type in sorted({k[4] for k in todo}):
+        guess = GUESS_TOKENS[call_type]
         seen = [r for r in logged if r["call_type"] == call_type]
         if seen:
             means[call_type] = (sum(r["input_tokens"] for r in seen) / len(seen),
@@ -110,6 +122,15 @@ class Runner:
         return row
 
     def trial(self, country: dict, sample: int, ref, conditions: list[str], rounds: int, judged: bool):
+        if uses_round0(conditions):
+            self.from_round0(country, sample, ref, conditions, rounds, judged)
+        if "C7" in conditions:
+            self.step(("C7", country["name"], sample, 0, "copy"),
+                      lambda: copy_outline(self.llm, self.budget, country, sample, ref, self.run, self.run_dir,
+                                           self.render_cfg))
+
+    def from_round0(self, country: dict, sample: int, ref, conditions: list[str], rounds: int, judged: bool):
+        """The shared round-0 drawing, then the revision conditions and C3 resamples that build on it."""
         name, args = country["name"], (self.run, self.run_dir)
         llm, budget, render = self.llm, self.budget, self.render_cfg
 
@@ -151,7 +172,7 @@ def main(argv=None, client=None):
     ap.add_argument("--countries", nargs="*", help="country names (default: all in countries.yaml)")
     ap.add_argument("--samples", type=int, help="samples per country (default: from the config)")
     ap.add_argument("--conditions", nargs="*", choices=CONDITIONS,
-                    help="conditions to run (default: from the config); round 0 always runs")
+                    help="conditions to run (default: from the config); round 0 runs unless only C7 is chosen")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -209,10 +230,12 @@ def main(argv=None, client=None):
     from plots import plot_round0_gallery
     from results import print_tables
     rows = log.rows()
-    drawings = [r for r in rows if r["condition"] == "C0" and r["call_type"] == "draw"]
-    if drawings:
-        path = plot_round0_gallery(drawings, {c["name"]: c for c in load_countries()}, run_dir / "round0_gallery.png")
-        print(f"spent ${log.spent():.4f}; gallery: {path}")
+    specs = {c["name"]: c for c in load_countries()}
+    for cond, call_type, file in [("C0", "draw", "round0_gallery.png"), ("C7", "copy", "copy_gallery.png")]:
+        drawings = [r for r in rows if r["condition"] == cond and r["call_type"] == call_type]
+        if drawings:
+            print(f"gallery: {plot_round0_gallery(drawings, specs, run_dir / file)}")
+    print(f"spent ${log.spent():.4f}")
     print_tables(rows, rounds)
 
 

@@ -22,6 +22,7 @@ LABELS = {
     "C5": "C5 sees image + code + IoU",
     "C3_judge": "C3 resample, judge pick",
     "C3_oracle": "C3 resample, best by IoU",
+    "C7": "C7 copies the true outline",
 }
 
 
@@ -39,10 +40,13 @@ def long_records(rows: list[dict], rounds: int) -> pd.DataFrame:
     recs = []
     for (country, sample), t in trials(rows).items():
         draws, judges = t["draws"], t["judges"]
+        base = {"country": country, "sample": sample}
+        copied = draws.get(("C7", 0))
+        if copied is not None:
+            recs.append({**base, "condition": "C7", "round": 0, "iou": copied["iou"], "valid": copied["valid"]})
         r0 = draws.get(("C0", 0))
         if r0 is None:
             continue
-        base = {"country": country, "sample": sample}
         recs.append({**base, "condition": "C0", "round": 0, "iou": r0["iou"], "valid": r0["valid"]})
         for cond in REVISED:
             if not any(c == cond for c, _ in draws):

@@ -62,6 +62,11 @@ JUDGE_COMPARE = ("\nAlso say whether the current drawing matches the true shape 
 JUDGE_VERDICT_LINE = "\n<verdict>better, worse or same</verdict>"
 VERDICTS = ("better", "worse", "same")
 
+# C7 extension (D-037): the true outline is shown, so this is a copying task with the same SVG requirements.
+COPY_V1 = ("The image shows the true outline of {name} ({scope}) as it appears on a standard north-up web map "
+           "(Web Mercator projection). Reproduce this outline as an SVG, as closely as you can. Only the shape "
+           "matters; position and size do not.\n\n" + REQUIREMENTS + "\n\nReply with only the SVG code.")
+
 
 def prompt_id(name: str, template: str) -> str:
     return f"{name}:{hashlib.sha1(template.encode()).hexdigest()[:8]}"
@@ -120,6 +125,12 @@ def judge_message(country: dict, png: Path, previous_png: Path | None = None) ->
     if compare:
         return pid, ["Previous drawing:", Path(previous_png), "Current drawing:", Path(png), text]
     return pid, [Path(png), text]
+
+
+def copy_message(country: dict, reference_png: Path) -> tuple[str, list]:
+    """(prompt_id, parts) for C7: the rendered true outline, then the copying task."""
+    text = COPY_V1.format(name=country["name"], scope=country["scope"])
+    return prompt_id("copy_v1", COPY_V1), [Path(reference_png), text]
 
 
 def parse_critique(text: str) -> str | None:

@@ -15,7 +15,8 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
 ## D-037 Extension: C7, copy the real outline from a picture (Sonnet only) — settled (extends D-002, D-016)
 - **Why:** the professor asked what happens when the model is given the ground truth. C7 gives the upper limit of the drawing skill: if the model can copy the outline well, the failures in C0–C5 come from what it remembers and from fixing, not from writing SVG.
 - **Setup:**
-  - One call per trial, 24 countries × 3 samples on `claude-sonnet-5-5` with the main run's settings: thinking off, effort high. That makes 72 calls, roughly $1 at the main run's cost per call (an estimate).
+  - One call per trial, 24 countries × 3 samples on `claude-sonnet-5-5` with the main run's settings: thinking off, effort high. That makes 72 calls, roughly $1 at the main run's cost per call. The runner's dry run says $2.26, from guessed tokens; the pilot will give real numbers.
+  - **Built (Dec 6):** `prompts.copy_message`, `conditions.copy_outline`, and `C7` in `run.py`. A C7 call is logged as round 0 with `call_type` `copy` and gets no judge call. A run with only C7 skips the shared round-0 drawing; every other condition list runs as before. The reference PNG is saved as `png/<country>__reference.png`, and the run draws `copy_gallery.png`.
   - The model sees the real outline rendered by `render.drawing_png`, the same renderer that draws its own drawings in C1/C5, and is told the country's name and scope. It is asked to reproduce the shape with the same SVG requirements as `draw_v1`. Scoring is unchanged (D-010).
   - The name is included on purpose: C7 is the best case, picture plus memory.
   - New prompt `copy_v1`. The frozen `prompts-v1` prompts are untouched (D-028).

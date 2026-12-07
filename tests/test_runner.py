@@ -232,3 +232,34 @@ def test_thinking_tokens_are_logged(cfg_file, tmp_path):
     run_module.main(one + ["--run", "no"], client=FakeClient())
     assert all(r["thinking_tokens"] == 2500 for r in read_log(tmp_path, "th"))  # drawing and judge rows
     assert all(r["thinking_tokens"] is None for r in read_log(tmp_path, "no"))
+
+
+def test_copy_run_skips_round0_and_scores_copies(cfg_file, tmp_path, capsys):
+    path, _ = cfg_file
+    fake = FakeClient()
+    args = ["--config", str(path), "--run", "c7", "--countries", "Poland", "Japan", "--samples", "2",
+            "--conditions", "C7"]
+    run_module.main(args, client=fake)
+    rows = read_log(tmp_path, "c7")
+    assert len(rows) == 4 == len(fake.requests)  # one copy call per trial, no round 0, no judge
+    assert all(r["condition"] == "C7" and r["call_type"] == "copy" and r["round"] == 0 for r in rows)
+    assert all(r["valid"] and r["iou"] > 0.99 and r["prompt_id"].startswith("copy_v1:") for r in rows)
+    first = fake.requests[0]["messages"][0]["content"]
+    assert first[0]["type"] == "image" and "true outline of" in first[1]["text"]
+    run_dir = tmp_path / "runs" / "c7"
+    assert (run_dir / "png" / "poland__reference.png").exists()
+    assert (run_dir / "copy_gallery.png").exists() and not (run_dir / "round0_gallery.png").exists()
+    countries = run_module.select_countries(["Poland", "Japan"])
+    assert [run_module.key(r) for r in rows] == run_module.plan(countries, 2, ["C7"], 3, True)
+    assert "C7 copies the true outline" in capsys.readouterr().out
+
+    run_module.main(args, client=fake)  # resumes: nothing new
+    assert len(fake.requests) == 4
+
+
+def test_c7_plan_sizes():
+    countries = load_countries()
+    assert len(run_module.plan(countries, 3, ["C7"], 3, True)) == 72  # 24 countries x 3 samples
+    mixed = run_module.plan(countries[:1], 1, ["C0", "C7"], 3, True)
+    assert [k[0] for k in mixed] == ["C0", "C0", "C7"]  # round 0 + judge, then the copy
+    assert run_module.plan(countries[:1], 1, [], 3, False) == [("C0", countries[0]["name"], 0, 0, "draw")]
