@@ -33,9 +33,9 @@ Two independent tracks. C7 is smaller, so it goes first.
 | 10a | Record both extensions (D-036, D-037) and this breakdown | Read the entries | done Dec 6 |
 | 10b | C7: `copy_v1` prompt, condition, runner wiring, tests | `pytest`; `python src/run.py --run ext_copy_claude-sonnet-5-5 --conditions C7 --dry-run` shows 72 calls | done Dec 6: 91 tests pass; dry run shows 72 copy calls, about $2.26 from guessed tokens |
 | 10c | C7 run on Sonnet: 2-country pilot, then the full 72 calls | Validity rate; `copy_gallery.png` of copies over references | pilot done Dec 6 (Italy, Burundi × 3: 6 of 6 valid, $0.039, so about $0.47 for all 72); its calls stay in the run and are reused. `.gitignore` now shares `ext_*` logs. **Done Dec 6:** full run, 72 of 72 valid, $0.46; copies 0.826 against 0.697 from memory (D-037) |
-| 10d | C7 analysis: copy score per country against C0 and the main run's conditions | Table and figure in `analysis/ext_copy_claude-sonnet-5-5/` | todo |
-| 10e | Gemini wrapper: SDK in `requirements.txt`, wrapper, thinking-token logging, rate-limit retry, tests with a fake client | `pytest`; one real call prints text, tokens and thinking tokens | todo, needs a Gemini API key in `.env` |
-| 10f | Gemini pilot: 5 countries × 1 sample, all conditions | Validity, thinking share, calls per day allowed | todo |
+| 10d | C7 analysis: copy score per country against C0 and the main run's conditions | Table and figure in `analysis/ext_copy_claude-sonnet-5-5/` | **Done Dec 6:** `python src/copy_analysis.py` writes `copy_summary.csv`, `copy_by_country.csv`, `copy_trials.csv`, `fig_copy_vs_memory.png` and `fig_copy_worst.png`; 95 tests pass |
+| 10e | Gemini wrapper: SDK in `requirements.txt`, wrapper, thinking-token logging, rate-limit retry, tests with a fake client | `pytest`; one real call prints text, tokens and thinking tokens | **Done Dec 6:** `gemini-3.6-flash` (D-036); 103 tests pass; real drawing and image calls valid with 0 thinking; `python src/run.py --model gemini-3.6-flash --dry-run` plans 1,872 calls |
+| 10f | Gemini pilot: 5 countries × 1 sample, all conditions (130 calls), as `--run pilot_gemini-3.6-flash` | Validity, thinking share, calls per minute and per day allowed | todo |
 | 10g | Gemini full run (resumable; may span days under free-tier limits) | Run completes; validity reported | todo |
 | 10h | Gemini analysis and the three-model comparison | `analysis/main_<gemini model>/`; comparison table in DECISIONS | todo |
 

@@ -7,6 +7,7 @@ Usage:
   python src/run.py --conditions C0 --samples 2   # round 0 (and its judge call) only
   python src/run.py --model claude-opus-5-5 --thinking --countries Italy --samples 1
   python src/run.py --run ext_copy_claude-sonnet-5-5 --conditions C7   # extension: copy the true outline
+  python src/run.py --model gemini-3.6-flash --rpm 10    # extension: second provider, free tier (D-036)
 The run name defaults to <run_name>_<model> (main_<model>), so each model gets its own log; pilots pass --run.
 
 Each trial (country x sample) runs in this order: the shared round-0 drawing and its judge call, then
@@ -25,7 +26,7 @@ import yaml
 from conditions import REVISED, copy_outline, draw, judge, revise
 from draw_test import load_env
 from groundtruth import ROOT, load_countries, load_reference
-from llm import LLM, PRICES, Budget, BudgetExceeded, RunLog, cost_usd, thinking_off
+from llm import PRICES, Budget, BudgetExceeded, RunLog, StopRun, cost_usd, make_llm, thinking_off
 
 CONDITIONS = ("C0", "C1", "C2", "C3", "C5", "C7")
 STANDALONE = ("C7",)   # conditions that do not start from the shared round-0 drawing
@@ -167,6 +168,7 @@ def main(argv=None, client=None):
     ap.add_argument("--config", default=str(ROOT / "configs" / "default.yaml"))
     ap.add_argument("--run", help="run name (default: <run_name>_<model>)")
     ap.add_argument("--model", help="model ID, overriding model.name in the config")
+    ap.add_argument("--rpm", type=float, help="Gemini only: space calls to at most this many requests per minute")
     ap.add_argument("--thinking", action="store_true",
                     help="leave thinking on (required for models that cannot turn it off, e.g. claude-opus-5-5)")
     ap.add_argument("--countries", nargs="*", help="country names (default: all in countries.yaml)")
@@ -217,7 +219,8 @@ def main(argv=None, client=None):
     snapshot_config(run_dir, cfg)
     if client is None:
         load_env()
-    runner = Runner(LLM(cfg["model"], client=client), Budget(cfg["budget"]["max_usd"], log.spent()),
+    llm_cfg = {**cfg["model"], "rpm": args.rpm}  # pacing is not part of the run's settings
+    runner = Runner(make_llm(llm_cfg, client=client), Budget(cfg["budget"]["max_usd"], log.spent()),
                     log, run, run_dir, cfg["render"])
     try:
         for c in countries:
@@ -226,15 +229,18 @@ def main(argv=None, client=None):
                 runner.trial(c, s, ref, conditions, rounds, judged)
     except BudgetExceeded as e:
         print(f"Stopped: budget cap reached ({e}). Raise budget.max_usd to continue; finished calls are kept.")
+    except StopRun as e:
+        print(f"Stopped: {e}. Finished calls are kept; rerun the same command later to continue.")
 
-    from plots import plot_round0_gallery
+    from plots import COPY_GALLERY_TITLE, GALLERY_TITLE, plot_round0_gallery
     from results import print_tables
     rows = log.rows()
     specs = {c["name"]: c for c in load_countries()}
-    for cond, call_type, file in [("C0", "draw", "round0_gallery.png"), ("C7", "copy", "copy_gallery.png")]:
+    for cond, call_type, file, title in [("C0", "draw", "round0_gallery.png", GALLERY_TITLE),
+                                         ("C7", "copy", "copy_gallery.png", COPY_GALLERY_TITLE)]:
         drawings = [r for r in rows if r["condition"] == cond and r["call_type"] == call_type]
         if drawings:
-            print(f"gallery: {plot_round0_gallery(drawings, specs, run_dir / file)}")
+            print(f"gallery: {plot_round0_gallery(drawings, specs, run_dir / file, title)}")
     print(f"spent ${log.spent():.4f}")
     print_tables(rows, rounds)
 

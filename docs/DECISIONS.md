@@ -28,11 +28,19 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
   - So C7 is not a clean upper limit for countries whose memory drawing thought. The analysis must report the thinking status next to each comparison. The prompt stays as it is.
 - **Full run (Dec 6):** 72 calls, all valid, none thought, $0.46. Copies average **0.826** against 0.697 from memory (same countries and samples, main run C0). Intervals come from the country bootstrap of D-029.
 
-  | Memory drawing | Trials | Copy | Memory | Copy minus memory |
-  |---|---|---|---|---|
-  | All | 72 | 0.826 | 0.697 | **+0.129** [+0.050, +0.201], 24 countries |
-  | Didn't think | 44 | 0.831 | 0.581 | **+0.255** [+0.199, +0.315], 16 countries |
-  | Thought | 28 | 0.819 | 0.880 | −0.052 [−0.132, +0.021], 10 countries, unclear |
+  Means are averaged per country first, as in the bootstrap (`src/copy_analysis.py`, `analysis/ext_copy_claude-sonnet-5-5/copy_summary.csv`):
+
+  | Group | Trials | Countries | Copy | Memory | Copy minus memory |
+  |---|---|---|---|---|---|
+  | All | 72 | 24 | 0.826 | 0.697 | **+0.129** [+0.050, +0.201] |
+  | Memory didn't think | 44 | 16 | 0.840 | 0.585 | **+0.255** [+0.199, +0.315] |
+  | Memory thought | 28 | 10 | 0.828 | 0.879 | −0.052 [−0.132, +0.021], unclear |
+  | Popular / simple | 18 | 6 | 0.957 | 0.770 | +0.187 [+0.101, +0.293] |
+  | Popular / complex | 18 | 6 | 0.615 | 0.564 | +0.051 [−0.161, +0.277], unclear |
+  | Niche / simple | 18 | 6 | 0.963 | 0.837 | +0.126 [+0.068, +0.193] |
+  | Niche / complex | 18 | 6 | 0.770 | 0.618 | +0.152 [+0.019, +0.291] |
+
+  - **Shape complexity decides how well it copies:** simple shapes copy at 0.96, complex ones at 0.62–0.77. Familiarity barely matters for copying.
 
   - The copy beats memory on 19 of 24 countries.
   - **Even with the answer in view, copying isn't exact.** Compact shapes copy at 0.94–0.97 (Libya, Lesotho, Botswana, Burundi). Shapes with several parts or thin parts copy worst: New Zealand 0.49, Japan 0.53, Italy 0.58, Gambia 0.60, Tajikistan 0.62, Vietnam 0.64.
@@ -61,6 +69,22 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
   - whether thinking can be turned off;
   - Google's terms for free-tier data, which allow use for product improvement. Our prompts hold only country names and drawings.
 - **Cost:** logged as $0 on the free tier. Tokens are logged as usual.
+- **Model picked (Dec 6): `gemini-3.6-flash`.** Probed with a few free calls:
+  - `gemini-2.5-flash` is no longer offered to new users (404).
+  - `gemini-3.8-flash` rejects the `MINIMAL` thinking level and still thought with `thinking_budget: 0` (88 thought tokens on a short puzzle). It also returned 503 "high demand" once.
+  - The `gemini-3.5-flash` alias is served by `gemini-3.6-flash`. So we name `gemini-3.6-flash` directly.
+  - With `thinking_budget: 0` it reported no thought tokens on the same puzzle, twice. With default settings it reported 256–272. So the setting really turns thinking off: clean, like Haiku's `disabled`.
+- **Built (Dec 6):**
+  - `src/gemini_llm.py`: `GeminiLLM`, with the same `call()` and `Reply` as `LLM`.
+  - `llm.make_llm` picks the wrapper by model name.
+  - Gemini leaves `thoughts_token_count` out when the model didn't think, so it is logged as 0. `output_tokens` is answer plus thought tokens.
+  - **Retries:** a 429 rate limit, 500 or 503 is retried up to 8 times, with the server's suggested delay or exponential backoff capped at 120 s. A 429 that names a per-day quota raises `QuotaExhausted`; the run stops cleanly and a rerun continues it.
+  - `run.py --rpm N` spaces calls. Pacing isn't saved in the run config, so it can change between resumes.
+  - SDK: `google-genai==3.7.0`.
+  - Effort has no Gemini equivalent and isn't sent.
+- **First real calls (Dec 6, not logged):**
+  - Italy from memory: valid, IoU 0.387, 1,274 output tokens, 0 thinking.
+  - Italy copied from its image: valid, IoU 0.921, 0 thinking. This confirms that image input works.
 
 ## D-035 The thinking split is a standard analysis output — settled (refines D-029, D-033)
 - **What (Matthew, Nov 29):** `analysis.py` writes `thinking_split.csv` per run. It holds the round-3 gains split by whether the trial's shared round-0 drawing thought, with the same country bootstrap as D-029, plus `later_calls_thought`: the share of that condition's calls in rounds 1–3 that thought. Logs without `thinking_tokens` (the two pilots) give an empty table. Haiku has only the "no thinking" group.

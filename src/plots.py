@@ -33,7 +33,11 @@ def _draw_geom(ax, geom, **kw):
         ax.fill(x, y, **kw)
 
 
-def plot_round0_gallery(rows, specs: dict, path) -> Path:
+GALLERY_TITLE = "Round 0 drawings (blue) over the reference outline (black), aligned as scored"
+COPY_GALLERY_TITLE = "C7 copies of the true outline (blue) over the reference outline (black), aligned as scored"
+
+
+def plot_round0_gallery(rows, specs: dict, path, title: str = GALLERY_TITLE) -> Path:
     """One row per country: the reference, then each sample's drawing over the reference outline.
 
     Shapes are aligned the way they are scored (centroid at origin, area 1), so overlap reads as IoU.
@@ -68,9 +72,8 @@ def plot_round0_gallery(rows, specs: dict, path) -> Path:
     for ax in axes.flat:
         ax.set_aspect("equal")
         ax.axis("off")
-    fig.suptitle("Round 0 drawings (blue) over the reference outline (black), aligned as scored",
-                 fontsize=10, color=TEXT, x=0.01, ha="left")
-    fig.tight_layout()
+    fig.suptitle(title, fontsize=10, color=TEXT, x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.3 / fig.get_figheight()))  # room for the title
     fig.savefig(path, facecolor=SURFACE)
     plt.close(fig)
     return path
