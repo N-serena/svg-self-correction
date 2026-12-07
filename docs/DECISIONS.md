@@ -26,6 +26,27 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
   - **Burundi:** copies scored 0.95–0.98, against 0.68–0.70 from memory.
   - **Italy:** copies scored 0.26, 0.74 and 0.74, against 0.84–0.89 from memory. The Italy memory drawings thought (4,069–6,144 thinking tokens); the copies didn't. The 0.26 copy traced the coastline as a thin band instead of a filled shape.
   - So C7 is not a clean upper limit for countries whose memory drawing thought. The analysis must report the thinking status next to each comparison. The prompt stays as it is.
+- **Full run (Dec 6):** 72 calls, all valid, none thought, $0.46. Copies average **0.826** against 0.697 from memory (same countries and samples, main run C0). Intervals come from the country bootstrap of D-029.
+
+  | Memory drawing | Trials | Copy | Memory | Copy minus memory |
+  |---|---|---|---|---|
+  | All | 72 | 0.826 | 0.697 | **+0.129** [+0.050, +0.201], 24 countries |
+  | Didn't think | 44 | 0.831 | 0.581 | **+0.255** [+0.199, +0.315], 16 countries |
+  | Thought | 28 | 0.819 | 0.880 | −0.052 [−0.132, +0.021], 10 countries, unclear |
+
+  - The copy beats memory on 19 of 24 countries.
+  - **Even with the answer in view, copying isn't exact.** Compact shapes copy at 0.94–0.97 (Libya, Lesotho, Botswana, Burundi). Shapes with several parts or thin parts copy worst: New Zealand 0.49, Japan 0.53, Italy 0.58, Gambia 0.60, Tajikistan 0.62, Vietnam 0.64.
+  - **Failure modes** (gallery):
+    - islands placed wrongly relative to each other (New Zealand sample 1: 0.14);
+    - thin shapes shifted slightly, which overlap scoring punishes hard (Gambia, Vietnam);
+    - one part detached from the rest (Tajikistan sample 2: 0.34);
+    - the coastline traced as a thin band (Italy sample 0).
+  - **Reading:**
+    - Without thinking, memory is the main limit: the picture adds 0.26.
+    - With thinking, the memory drawing is already as good as an unthinking copy.
+    - A copy with the answer shown still averages 0.83. So part of the gap to 1.00 is turning a picture into SVG coordinates, not memory, and most of all for multi-part and thin shapes.
+    - This fits the presented finding that looking at its own drawing doesn't help it fix it. The model's eye for shapes in pictures is limited.
+    - Observational for the thinking split, as in D-035.
 - **Separate run folder:** `ext_copy_claude-sonnet-5-5`. The presented main run log is not appended to (D-016). Analysis compares C7 with the main run's C0 for the same countries.
 - **Not doing (for now):** C6, revising with the real outline shown, and running C7 on Haiku or the new provider's model.
 
