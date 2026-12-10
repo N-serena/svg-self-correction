@@ -1,4 +1,0 @@
-# Kept in git, left out of the submission ZIP built with `git archive` (D-038)
-docs/PLAN.md export-ignore
-DESIGN.md export-ignore
-README.md export-ignore

@@ -22,7 +22,7 @@ Decisions live in [DECISIONS.md](DECISIONS.md) (D-xxx below).
 | 8 | Analysis: figures for RQ1–RQ4 and the gallery | `analysis/` regenerates every figure from the JSONL | Nov 27–29 | code done Nov 23 (`src/analysis.py`, D-029); run on both main logs Nov 24 (`analysis/main_<model>/`); thinking split added Nov 29 (`thinking_split.csv`, D-035). **Done.** Open: slide versions of the key figures (a sample of figure 1 exists, not in the repo yet). |
 | 9 | Slides, plus a live demo script (one country, rounds 0–3, scores revealed at the end) | Dry run under 8 min | Nov 29–30 | **Done:** presented Dec 1 (`presentation/`, `src/demo.py`). |
 | 10 | Extensions (D-016: labelled, separate run folders); see the breakdown below | Each sub-step's check | Dec 6–10 | **Done:** C7 copy extension complete; Gemini dropped after its pilot and removed from the project (D-038) |
-| 11 | ZIP submission (D-038); see the checklist below | Clean export passes the tests and regenerates the analysis | Dec 10–13 | in progress |
+| 11 | ZIP submission (D-038); see the checklist below | Clean export passes the tests and regenerates the analysis | Dec 10–13 | **Done:** submitted Dec 10 |
 
 ### Step 11 checklist (due Sun Dec 13, 23:59 ET)
 
@@ -33,8 +33,8 @@ Decisions live in [DECISIONS.md](DECISIONS.md) (D-xxx below).
 | 11b2 | Presented deck as PPTX and PDF; remove `build_deck.py` and the generated deck; share the SVG drawings and galleries (D-038) | team, Claude | done Dec 10, waiting for commit |
 | 11c | README: optional; if kept, written by the team, not AI (D-038). The current one (Nov 9) points to the deleted `reference/` folder and an old quick start | team | todo |
 | 11d | Check a clean export: tests pass, `analysis.py` and `copy_analysis.py` rebuild their outputs from the shared logs | Claude | done Dec 10 on `f27829b`: ZIP 11.8 MB; 95 tests pass from it; all 21 tables rebuild unchanged; no keys, personal paths or Gemini files; slide numbers match the logs. Open: README (stale links), slide 4's Hausdorff/HD95 |
-| 11e | Build the ZIP with `git archive` from the final commit; check that it has no `.env` and includes `TEAM.md` | Claude builds, team checks | test ZIP done Dec 10 (11.8 MB, D-038); `.gitattributes` leaves this file and `DESIGN.md` out. Final build after the last commit |
-| 11f | Submit: `submit final-project` in the Slack DM with the Course AI Agent, ZIP attached | one member | todo |
+| 11e | Build the ZIP with `git archive` from the final commit; check that it has no `.env` and includes `TEAM.md` | Claude builds, team checks | done Dec 10: `cs598-final-project.zip` from `b793716` (11.8 MB, 2,081 entries, intact). Leaves out `.env`, README, PLAN, DESIGN, the deck script, talk notes, Gemini and PNG renders. Unpacked, 95 tests pass and all 21 result tables rebuild unchanged |
+| 11f | Submit: `submit final-project` in the Slack DM with the Course AI Agent, ZIP attached | one member | done Dec 10 (Serena) |
 
 ### Step 10 breakdown
 

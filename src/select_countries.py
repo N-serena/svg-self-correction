@@ -38,7 +38,7 @@ MAX_PARTS = 5                  # more kept parts counts as an archipelago
 MAX_PART_GAP_KM = 1_000        # a kept part this far from the largest needs a hand-written scope
 SIMPLIFY_TOL = 0.01            # in units of sqrt(area), so complexity is scale-free
 PAGEVIEW_DAYS = 60             # the most the MediaWiki pageviews prop returns
-USER_AGENT = "cs598-country-selection/0.1 (student course project)"
+USER_AGENT = "svg-self-correction-country-selection/0.1 (research project)"
 
 # Natural Earth names that differ from the prompt name.
 NE_NAMES = {"Cote d'Ivoire": "Ivory Coast", "Sao Tome and Principe": "São Tomé and Principe"}

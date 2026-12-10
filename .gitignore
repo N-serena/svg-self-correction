@@ -28,6 +28,9 @@ __pycache__/
 .venv/
 .DS_Store
 .ipynb_checkpoints/
+# Built archives and local-only files
+/*.zip
+TEAM.md
 # Talk notes kept local
 presentation/script.md
 presentation/outline.md
