@@ -12,7 +12,7 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
 
 ---
 
-## D-038 Submission: what the ZIP needs; Gemini run dropped; no paper — settled (replaces D-017, ends D-036)
+## D-038 Submission: what the ZIP needs; Gemini dropped and removed; no paper — settled (replaces D-017, ends D-036)
 - **Source:** the course's final-project page, read Dec 10 ("Final Project: Agentic AI for Everything", BU, Fall 2026).
   - **Delivery:** one ZIP per team by Sunday Dec 13, 23:59 ET. One member sends `submit final-project` as a new message in their Slack DM with the Course AI Agent, with the ZIP attached.
   - **Contents:** source code plus experimental results that support what was presented. **Every member's name and UID must be in the ZIP.**
@@ -20,11 +20,19 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
   - **Grading:** most teams get all 10 ZIP points if the materials match the presentation. Grading looks at the delta: what is new against what already existed.
   - **Late:** 2 of the 10 ZIP points per late day, unless a member still has a late exception.
   - **No size limit** is stated. `git archive` of the Dec 6 commit gives 7.3 MB; `.env` and `.venv/` are untracked, so no keys go in.
-- **Gemini run dropped (Dec 10).** The free tier's 20 calls a day (D-036) leave room only for a 12-country, one-condition, one-sample run. That adds little, and the ZIP is graded on matching the talk. The wrapper (`src/gemini_llm.py`), its tests and the 15-call pilot log stay in the repo as a labelled, unfinished extension.
+- **Gemini dropped and removed from the project (Dec 10).** The free tier's 20 calls a day (D-036) leave room only for a 12-country, one-condition, one-sample run. That adds little, and the ZIP is graded on matching the talk.
+  - **Removed:** `src/gemini_llm.py`, `tests/test_gemini.py`, the 15-call pilot log, the Gemini lines in `llm.py`, `run.py`, `requirements.txt`, `.env.example`, `.gitignore` and `.gitattributes`.
+  - `llm.py` is back to its version before Gemini. `run.py` differs from it only by the gallery titles.
+  - The code and pilot log remain in git history: last in commit `3f5c8a6`.
+  - D-036 stays as the record of what was tried and why it stopped. The free-tier limit is a real constraint of the project.
 - **No paper.** D-017's report was our own addition; with no report required, the remaining days go to the ZIP.
 - **Deck as presented (Dec 10).** The deck shown on Dec 1 was edited by hand after `presentation/build_deck.py` generated it, so the script no longer reproduces it. The script and the generated `deck.pptx` are removed. The presented deck is kept as `presentation/deck_ppt.pptx` and `presentation/deck_pdf.pdf`. `presentation/make_figures.py` and `presentation/figures/` stay: they make the slide figures from the run logs.
 - **Left out of the ZIP, kept in git (Dec 10):** `docs/PLAN.md` (internal tracking, partly stale) and `DESIGN.md` (the Nov draft v0, overridden here in several places), through `export-ignore` in `.gitattributes`. `docs/DECISIONS.md` stays in, as the record of each design choice and its reason.
-- **Test ZIP (Dec 10)**, built with `git archive` from a scratch copy with these changes committed: 11.8 MB, 2,087 entries, 1,941 SVG drawings and no PNG renders. It has no `.env`, PLAN, DESIGN, deck script or talk notes, and does have TEAM.md, both deck files and the three galleries. The Gemini wrapper, its tests and the 15-call pilot log are in, as the labelled, unfinished extension.
+- **Test ZIP (Dec 10)**, built with `git archive` from a scratch copy with these changes committed:
+  - 11.8 MB, 2,082 entries, 1,941 SVG drawings and no PNG renders.
+  - It has no `.env`, PLAN, DESIGN, deck script, talk notes or Gemini files. It has TEAM.md, both deck files and the three galleries.
+  - **Unpacked:** 95 tests pass. `copy_analysis.py` and `analysis.py` rebuild their outputs, and `run.py --dry-run` reads the logs.
+  - After Gemini was removed from the project, a clean export again passes 95 tests and the dry run.
 - **Drawings in the ZIP (Dec 10).** `.gitignore` now also shares each main and extension run's `svg/` folder (every drawing: 933 Sonnet, 936 Haiku, 72 copies; about 4 MB) and its gallery (`round0_gallery.png` or `copy_gallery.png`, about 1.2 MB each). The PNG renders (about 23 MB) stay out: `conditions.drawing_image` redraws them from the SVG. The galleries were redrawn with the copy gallery's own title and a fixed title band.
 
 ## D-037 Extension: C7, copy the real outline from a picture (Sonnet only) — settled (extends D-002, D-016)
@@ -73,7 +81,7 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
 - **Separate run folder:** `ext_copy_claude-sonnet-5-5`. The presented main run log is not appended to (D-016). Analysis compares C7 with the main run's C0 for the same countries.
 - **Not doing (for now):** C6, revising with the real outline shown, and running C7 on Haiku or the new provider's model.
 
-## D-036 Extension: a second provider, Google Gemini on the free tier — dropped Dec 10, see D-038 (extends D-015)
+## D-036 Extension: a second provider, Google Gemini on the free tier — dropped and removed Dec 10, see D-038 (extends D-015)
 - **Why:** both presented models come from one company, the top limitation we named in the talk. Gemini is chosen because its API has a free tier.
 - **Setup:**
   - A Gemini wrapper with the same interface as `LLM.call()` (D-015 contract): `Reply` with text, stop reason, tokens, and `thinking_tokens` from Gemini's reasoning-token count.

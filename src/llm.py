@@ -12,20 +12,11 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-sonnet-5-5": (2.00, 10.00),
     "claude-opus-5-5": (4.00, 20.00),
-    "gemini-3.6-flash": (0.0, 0.0),   # free tier (D-036); tokens are still logged
 }
 
 
-class StopRun(RuntimeError):
-    """Stops a run cleanly; finished calls stay in the log and a rerun continues."""
-
-
-class BudgetExceeded(StopRun):
+class BudgetExceeded(RuntimeError):
     pass
-
-
-def provider(model: str) -> str:
-    return "gemini" if model.startswith("gemini-") else "anthropic"
 
 
 def thinking_off(model: str) -> dict:
@@ -34,17 +25,7 @@ def thinking_off(model: str) -> dict:
         return {"type": "disabled"}
     if model.startswith("claude-sonnet-5-5"):
         return {"type": "between_tools"}  # no tools are sent, so no thinking happens
-    if model == "gemini-3.6-flash":
-        return {"thinking_budget": 0}     # checked Dec 6: no thought tokens reported (D-036)
     raise ValueError(f"{model}: thinking cannot be turned off; pick another model or set thinking: true")
-
-
-def make_llm(model_cfg: dict, client=None):
-    """The wrapper for the model's provider; both have call(content, budget=) -> Reply."""
-    if provider(model_cfg["name"]) == "gemini":
-        from gemini_llm import GeminiLLM
-        return GeminiLLM(model_cfg, client=client)
-    return LLM(model_cfg, client=client)
 
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:

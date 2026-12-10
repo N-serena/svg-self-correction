@@ -21,7 +21,7 @@ Decisions live in [DECISIONS.md](DECISIONS.md) (D-xxx below).
 | 7 | Full run: 24 countries × 3 samples × all conditions on the final model | Run finishes under the budget cap; validity rate reported | Nov 25–27 | Sonnet done Nov 24 (`main_claude-sonnet-5-5`, 1,869 calls, $18.78, D-033); Haiku done Nov 24 (`main_claude-haiku-5-5`, 1,871 calls, $0.45, D-034). **Done.** |
 | 8 | Analysis: figures for RQ1–RQ4 and the gallery | `analysis/` regenerates every figure from the JSONL | Nov 27–29 | code done Nov 23 (`src/analysis.py`, D-029); run on both main logs Nov 24 (`analysis/main_<model>/`); thinking split added Nov 29 (`thinking_split.csv`, D-035). **Done.** Open: slide versions of the key figures (a sample of figure 1 exists, not in the repo yet). |
 | 9 | Slides, plus a live demo script (one country, rounds 0–3, scores revealed at the end) | Dry run under 8 min | Nov 29–30 | **Done:** presented Dec 1 (`presentation/`, `src/demo.py`). |
-| 10 | Extensions (D-016: labelled, separate run folders); see the breakdown below | Each sub-step's check | Dec 6–10 | **Done:** C7 copy extension complete; Gemini dropped after its pilot (D-038) |
+| 10 | Extensions (D-016: labelled, separate run folders); see the breakdown below | Each sub-step's check | Dec 6–10 | **Done:** C7 copy extension complete; Gemini dropped after its pilot and removed from the project (D-038) |
 | 11 | ZIP submission (D-038); see the checklist below | Clean export passes the tests and regenerates the analysis | Dec 10–13 | in progress |
 
 ### Step 11 checklist (due Sun Dec 13, 23:59 ET)
@@ -114,4 +114,3 @@ thinking_tokens  # part of output_tokens; null when not reported (D-032)
 
 - Confirm: D-002 conditions, D-005 projection, D-011 alignment, D-015 model.
 - Open: API key owner and the dollar cap (D-015). Team size and who owns which step. Paper format (D-017).
-- Needed for step 10e: a Gemini API key (free tier, from Google AI Studio) added to `.env` as `GEMINI_API_KEY`.
