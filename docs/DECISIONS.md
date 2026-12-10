@@ -27,7 +27,7 @@ Sources: `DESIGN.md`, `reference/`, the two design chats (Claude, ChatGPT), and 
   - D-036 stays as the record of what was tried and why it stopped. The free-tier limit is a real constraint of the project.
 - **No paper.** D-017's report was our own addition; with no report required, the remaining days go to the ZIP.
 - **Deck as presented (Dec 10).** The deck shown on Dec 1 was edited by hand after `presentation/build_deck.py` generated it, so the script no longer reproduces it. The script and the generated `deck.pptx` are removed. The presented deck is kept as `presentation/deck_ppt.pptx` and `presentation/deck_pdf.pdf`. `presentation/make_figures.py` and `presentation/figures/` stay: they make the slide figures from the run logs.
-- **Left out of the ZIP, kept in git (Dec 10):** `docs/PLAN.md` (internal tracking, partly stale) and `DESIGN.md` (the Nov draft v0, overridden here in several places), through `export-ignore` in `.gitattributes`. `docs/DECISIONS.md` stays in, as the record of each design choice and its reason.
+- **Left out of the ZIP, kept in git (Dec 10):** `docs/PLAN.md` (internal tracking, partly stale) and `DESIGN.md` (the Nov draft v0, overridden here in several places), through `export-ignore` in `.gitattributes`. `docs/DECISIONS.md` stays in, as the record of each design choice and its reason. `README.md` is left out the same way: it only covers `src/draw_test.py`, and the README is optional.
 - **Test ZIP (Dec 10)**, built with `git archive` from a scratch copy with these changes committed:
   - 11.8 MB, 2,082 entries, 1,941 SVG drawings and no PNG renders.
   - It has no `.env`, PLAN, DESIGN, deck script, talk notes or Gemini files. It has TEAM.md, both deck files and the three galleries.

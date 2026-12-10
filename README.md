@@ -1,7 +1,5 @@
 # CS 598 research: can LLMs fix their own SVG country drawings?
 
-See [DESIGN.md](DESIGN.md) for the plan and `reference/` for the assignment.
-
 ## Quick start
 ```bash
 pip install anthropic

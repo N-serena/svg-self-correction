@@ -32,7 +32,7 @@ Decisions live in [DECISIONS.md](DECISIONS.md) (D-xxx below).
 | 11b | Names and UIDs of every member in `TEAM.md` | team | done Dec 10 |
 | 11b2 | Presented deck as PPTX and PDF; remove `build_deck.py` and the generated deck; share the SVG drawings and galleries (D-038) | team, Claude | done Dec 10, waiting for commit |
 | 11c | README: optional; if kept, written by the team, not AI (D-038). The current one (Nov 9) points to the deleted `reference/` folder and an old quick start | team | todo |
-| 11d | Check a clean export: tests pass, `analysis.py` and `copy_analysis.py` rebuild their outputs from the shared logs | Claude | todo |
+| 11d | Check a clean export: tests pass, `analysis.py` and `copy_analysis.py` rebuild their outputs from the shared logs | Claude | done Dec 10 on `f27829b`: ZIP 11.8 MB; 95 tests pass from it; all 21 tables rebuild unchanged; no keys, personal paths or Gemini files; slide numbers match the logs. Open: README (stale links), slide 4's Hausdorff/HD95 |
 | 11e | Build the ZIP with `git archive` from the final commit; check that it has no `.env` and includes `TEAM.md` | Claude builds, team checks | test ZIP done Dec 10 (11.8 MB, D-038); `.gitattributes` leaves this file and `DESIGN.md` out. Final build after the last commit |
 | 11f | Submit: `submit final-project` in the Slack DM with the Course AI Agent, ZIP attached | one member | todo |
 
