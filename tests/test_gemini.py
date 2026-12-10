@@ -88,6 +88,14 @@ def test_rate_limit_is_retried_after_the_suggested_delay():
     assert waits == [4.0, 4.0]  # suggested 3 s + 1 s margin; then backoff for attempt 1 (2 * 2)
 
 
+def test_dropped_connection_is_retried():
+    import httpx2
+    waits = []
+    llm = GeminiLLM(MODEL, client=FakeGemini([httpx2.ReadError("connection aborted"), response("done")]),
+                    sleep=waits.append)
+    assert llm.call("x", budget=Budget(1.0)).text == "done" and waits == [2.0]
+
+
 def test_daily_quota_stops_and_other_errors_raise():
     assert is_daily_quota(rate_limited(per_day=True)) and not is_daily_quota(rate_limited())
     assert retry_delay(errors.ServerError(503, {"error": {}}), 10) == 120.0  # capped

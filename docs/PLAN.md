@@ -21,8 +21,20 @@ Decisions live in [DECISIONS.md](DECISIONS.md) (D-xxx below).
 | 7 | Full run: 24 countries × 3 samples × all conditions on the final model | Run finishes under the budget cap; validity rate reported | Nov 25–27 | Sonnet done Nov 24 (`main_claude-sonnet-5-5`, 1,869 calls, $18.78, D-033); Haiku done Nov 24 (`main_claude-haiku-5-5`, 1,871 calls, $0.45, D-034). **Done.** |
 | 8 | Analysis: figures for RQ1–RQ4 and the gallery | `analysis/` regenerates every figure from the JSONL | Nov 27–29 | code done Nov 23 (`src/analysis.py`, D-029); run on both main logs Nov 24 (`analysis/main_<model>/`); thinking split added Nov 29 (`thinking_split.csv`, D-035). **Done.** Open: slide versions of the key figures (a sample of figure 1 exists, not in the repo yet). |
 | 9 | Slides, plus a live demo script (one country, rounds 0–3, scores revealed at the end) | Dry run under 8 min | Nov 29–30 | **Done:** presented Dec 1 (`presentation/`, `src/demo.py`). |
-| 10 | Extensions (D-016: labelled, separate run folders); see the breakdown below | Each sub-step's check | Dec 6–11 | in progress |
-| 11 | Paper (format open, D-017), README, ZIP | ZIP contents match the slides plus labelled extensions | Dec 11–13 | todo |
+| 10 | Extensions (D-016: labelled, separate run folders); see the breakdown below | Each sub-step's check | Dec 6–10 | **Done:** C7 copy extension complete; Gemini dropped after its pilot (D-038) |
+| 11 | ZIP submission (D-038); see the checklist below | Clean export passes the tests and regenerates the analysis | Dec 10–13 | in progress |
+
+### Step 11 checklist (due Sun Dec 13, 23:59 ET)
+
+| # | Item | Who | Status |
+|---|------|-----|--------|
+| 11a | Commit all outstanding work, so the ZIP is built from git | team (git commands) | todo |
+| 11b | Names and UIDs of every member in `TEAM.md` | team | done Dec 10 |
+| 11b2 | Presented deck as PPTX and PDF; remove `build_deck.py` and the generated deck; share the SVG drawings and galleries (D-038) | team, Claude | done Dec 10, waiting for commit |
+| 11c | README: optional; if kept, written by the team, not AI (D-038). The current one (Nov 9) points to the deleted `reference/` folder and an old quick start | team | todo |
+| 11d | Check a clean export: tests pass, `analysis.py` and `copy_analysis.py` rebuild their outputs from the shared logs | Claude | todo |
+| 11e | Build the ZIP with `git archive` from the final commit; check that it has no `.env` and includes `TEAM.md` | Claude builds, team checks | test ZIP done Dec 10 (11.8 MB, D-038); `.gitattributes` leaves this file and `DESIGN.md` out. Final build after the last commit |
+| 11f | Submit: `submit final-project` in the Slack DM with the Course AI Agent, ZIP attached | one member | todo |
 
 ### Step 10 breakdown
 
@@ -35,9 +47,9 @@ Two independent tracks. C7 is smaller, so it goes first.
 | 10c | C7 run on Sonnet: 2-country pilot, then the full 72 calls | Validity rate; `copy_gallery.png` of copies over references | pilot done Dec 6 (Italy, Burundi × 3: 6 of 6 valid, $0.039, so about $0.47 for all 72); its calls stay in the run and are reused. `.gitignore` now shares `ext_*` logs. **Done Dec 6:** full run, 72 of 72 valid, $0.46; copies 0.826 against 0.697 from memory (D-037) |
 | 10d | C7 analysis: copy score per country against C0 and the main run's conditions | Table and figure in `analysis/ext_copy_claude-sonnet-5-5/` | **Done Dec 6:** `python src/copy_analysis.py` writes `copy_summary.csv`, `copy_by_country.csv`, `copy_trials.csv`, `fig_copy_vs_memory.png` and `fig_copy_worst.png`; 95 tests pass |
 | 10e | Gemini wrapper: SDK in `requirements.txt`, wrapper, thinking-token logging, rate-limit retry, tests with a fake client | `pytest`; one real call prints text, tokens and thinking tokens | **Done Dec 6:** `gemini-3.6-flash` (D-036); 103 tests pass; real drawing and image calls valid with 0 thinking; `python src/run.py --model gemini-3.6-flash --dry-run` plans 1,872 calls |
-| 10f | Gemini pilot: 5 countries × 1 sample, all conditions (130 calls), as `--run pilot_gemini-3.6-flash` | Validity, thinking share, calls per minute and per day allowed | todo |
-| 10g | Gemini full run (resumable; may span days under free-tier limits) | Run completes; validity reported | todo |
-| 10h | Gemini analysis and the three-model comparison | `analysis/main_<gemini model>/`; comparison table in DECISIONS | todo |
+| 10f | Gemini pilot: 5 countries × 1 sample, all conditions (130 calls), as `--run pilot_gemini-3.6-flash` | Validity, thinking share, calls per minute and per day allowed | **Blocked Dec 6:** the free tier allows 20 calls a day; the pilot stopped at 15 of 130 (all valid, none thought). The wrapper now also retries dropped connections. Decide: paid tier (about $5.30 for the full run) or a smaller design (D-036) |
+| 10g | Gemini full run (resumable; may span days under free-tier limits) | Run completes; validity reported | dropped Dec 10 (D-038) |
+| 10h | Gemini analysis and the three-model comparison | `analysis/main_<gemini model>/`; comparison table in DECISIONS | dropped Dec 10 (D-038) |
 
 **Cut line:** if step 6 isn't done by Nov 25, drop C2 and run 16 countries. C0, C1, C3 and C5 alone still answer RQ1 and RQ4.
 

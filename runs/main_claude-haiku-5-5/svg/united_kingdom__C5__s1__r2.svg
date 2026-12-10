@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path fill="#c8d6b9" stroke="#1f2d1f" stroke-width="0.6" stroke-linejoin="round" d="
+    M 46 8
+    L 50 6
+    L 52 10
+    L 56 14
+    L 58 18
+    L 60 24
+    L 58 30
+    L 60 36
+    L 62 44
+    L 64 50
+    L 60 54
+    L 62 60
+    L 60 66
+    L 56 72
+    L 54 78
+    L 50 82
+    L 46 84
+    L 40 82
+    L 38 76
+    L 36 70
+    L 38 62
+    L 42 56
+    L 46 52
+    L 44 46
+    L 42 40
+    L 44 32
+    L 42 26
+    L 44 20
+    L 42 14
+    Z
+    M 30 56
+    L 34 54
+    L 36 58
+    L 34 64
+    L 30 64
+    L 28 60
+    Z
+  "/>
+</svg>

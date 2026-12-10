@@ -72,8 +72,9 @@ def plot_round0_gallery(rows, specs: dict, path, title: str = GALLERY_TITLE) -> 
     for ax in axes.flat:
         ax.set_aspect("equal")
         ax.axis("off")
-    fig.suptitle(title, fontsize=10, color=TEXT, x=0.01, ha="left")
-    fig.tight_layout(rect=(0, 0, 1, 1 - 0.3 / fig.get_figheight()))  # room for the title
+    h = fig.get_figheight()
+    fig.suptitle(title, fontsize=10, color=TEXT, x=0.01, y=1 - 0.1 / h, ha="left", va="top")
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.4 / h))  # a fixed 0.4 in band for the title, whatever the figure height
     fig.savefig(path, facecolor=SURFACE)
     plt.close(fig)
     return path

@@ -6,6 +6,9 @@ runs/*
 runs/main_*/*
 !runs/main_*/calls.jsonl
 !runs/main_*/config.json
+# The drawings themselves (SVG) and the round-0 galleries are shared too, as evidence in the ZIP (D-038).
+!runs/main_*/svg/
+!runs/main_*/round0_gallery.png
 !runs/pilot_claude-haiku-5-5/
 !runs/pilot_sonnet/
 runs/pilot_claude-haiku-5-5/*
@@ -14,12 +17,21 @@ runs/pilot_sonnet/*
 !runs/pilot_claude-haiku-5-5/config.json
 !runs/pilot_sonnet/calls.jsonl
 !runs/pilot_sonnet/config.json
+!runs/pilot_gemini-3.6-flash/
+runs/pilot_gemini-3.6-flash/*
+!runs/pilot_gemini-3.6-flash/calls.jsonl
+!runs/pilot_gemini-3.6-flash/config.json
 # Extension runs share their call log and config the same way (D-036, D-037).
 !runs/ext_*/
 runs/ext_*/*
 !runs/ext_*/calls.jsonl
 !runs/ext_*/config.json
+!runs/ext_*/svg/
+!runs/ext_*/copy_gallery.png
 __pycache__/
 .venv/
 .DS_Store
 .ipynb_checkpoints/
+# Talk notes kept local
+presentation/script.md
+presentation/outline.md

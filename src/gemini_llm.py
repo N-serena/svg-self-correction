@@ -1,16 +1,19 @@
 """Gemini API wrapper with the same call() and Reply as llm.LLM, for the second-provider extension (D-036).
 
-Free-tier limits are handled here: a per-minute limit or a busy model is retried with backoff, and a
-used-up daily quota stops the run (QuotaExhausted), which a rerun on a later day continues.
+Free-tier limits are handled here: a per-minute limit, a busy model or a dropped connection is retried
+with backoff, and a used-up daily quota stops the run (QuotaExhausted), which a rerun on a later day continues.
 """
 import os
 import re
 import time
 from pathlib import Path
 
+import httpx2
+
 from llm import Budget, Reply, StopRun, cost_usd, thinking_off
 
 RETRY_CODES = (429, 500, 503)
+NETWORK_ERRORS = (httpx2.TransportError, ConnectionError)   # the SDK sends requests through httpx2
 MAX_ATTEMPTS = 8
 MAX_DELAY_S = 120.0
 
@@ -108,6 +111,12 @@ class GeminiLLM:
                     raise
                 delay = retry_delay(e, attempt)
                 print(f"    {e.code} {e.status}; retrying in {delay:.0f} s")
+                self.sleep(delay)
+            except NETWORK_ERRORS as e:
+                if attempt == MAX_ATTEMPTS - 1:
+                    raise
+                delay = min(2.0 * 2 ** attempt, MAX_DELAY_S)
+                print(f"    network error ({type(e).__name__}); retrying in {delay:.0f} s")
                 self.sleep(delay)
 
     def call(self, content, *, budget: Budget) -> Reply:
