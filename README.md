@@ -61,9 +61,6 @@ In condition C7, Sonnet is shown a picture of the true outline and asked to copy
 4. **Judge.** In a fresh context, the model rates each drawing from 1 to 10 and says whether it got better, worse or stayed the same. These ratings pick the start-over winner and test whether it can tell good drawings from bad.
 5. **Score.** Both shapes are centred and scaled to the same area, then compared by overlap (IoU): shared area over combined area, 1.00 is perfect. Position and size don't count, only shape. Hausdorff and HD95 boundary distances are also logged for every drawing; all reported results use overlap.
 
-> [!NOTE]
-> A plain circle already scores 0.50 on average, from 0.10 for Vietnam to 0.82 for Poland, because round countries give it a head start. Results are therefore reported as changes within each trial, and the circle serves as a floor for drawing quality.
-
 Real borders come from [Natural Earth](https://www.naturalearthdata.com/) (1:50m, Web Mercator). Each model ran about 1,870 API calls: 24 countries × 3 samples × every condition and judge call.
 
 ## Run it
@@ -77,14 +74,6 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-Every call log is included, so the analysis runs without an API key:
-
-```bash
-python src/analysis.py --run main_claude-sonnet-5-5      # writes analysis/main_claude-sonnet-5-5/
-python src/analysis.py --run main_claude-haiku-5-5
-python src/copy_analysis.py                              # the copy extension (C7)
-```
-
 To make new calls, put an Anthropic API key in `.env` (see `.env.example`):
 
 ```bash
@@ -94,29 +83,6 @@ python src/run.py --run ext_copy_claude-sonnet-5-5 --conditions C7
 python src/demo.py Brazil                                # one live drawing, scored against the real border
 python src/demo.py --case Italy                          # replay the recorded Italy case, no API key needed
 ```
-
-> [!TIP]
-> `run.py` logs one JSON line per API call (prompt, reply, SVG, scores, tokens, cost), and stops at the budget in `configs/default.yaml`. Rerunning the same command continues where it stopped.
-
-## Repository layout
-
-| Path | What is there |
-|---|---|
-| `src/` | experiment code: prompts, conditions, runner, scoring, analysis, demo |
-| `tests/` | tests with fake API clients; no API key needed |
-| `configs/` | model and run settings, the 24 countries and their scope |
-| `data/` | Natural Earth borders, page-view counts, demo references |
-| `runs/<run>/` | call logs (`calls.jsonl`), run settings, every drawing as SVG, a gallery of first drawings |
-| `analysis/<run>/` | result tables (CSV) and figures |
-| `presentation/` | the talk slides (PDF and PPTX) and the script behind their figures |
-| `docs/DECISIONS.md` | every design decision and its reason, with the full result tables |
-
-## Limitations
-
-- One task, 24 countries and 3 samples each, two models from one provider. A third provider was tried and stopped at its free tier's 20 calls a day.
-- Sonnet's hidden thinking could not be switched off, so it is uneven across conditions. The thinking split is observational.
-- Start-over relies on the model's own picks. The best-by-score line shows what a perfect picker would get.
-- Familiarity is estimated from 60 days of Wikipedia page views, with six countries per group: too few to settle whether familiarity matters.
 
 ## Related work
 
